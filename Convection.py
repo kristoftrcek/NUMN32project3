@@ -15,16 +15,15 @@ class TimePartConv(IVP):
         self.Sdelx = Sdelx
         self.a = a
         self.d = d
-        self.BCcorr = BCcorr
-
-        self.mat = Tdelx * d + Sdelx * a
+        self.BCcorr = BCcorr # bndCond from diffusion and convection
+        self.mat = Tdelx * d + Sdelx * a # convection-diffusion matrix
 
     def f(self, t, y):
         return self.mat @ y + self.BCcorr
 
     def exact(self, t):
-        v = scipy.linalg.solve(self.mat, self.BCcorr)
-        return scipy.linalg.expm( (t - self.t0) * self.mat) @ self.y0 - v
+        v = scipy.sparse.linalg.spsolve(self.mat, self.BCcorr)
+        return scipy.sparse.linalg.expm( (t - self.t0) * self.mat) @ self.y0 - v
 
     def exact_grid(self, ts):
         exactsol = np.zeros( (len(self.y0), len(ts)) )
@@ -58,14 +57,14 @@ class ConvectionSolver:
 
 if __name__ == "__main__":
     a = 0.3
-    d = 0.05
-    T = 1
+    d = 0.00
+    T = 0.1
     g = lambda x: np.exp(-100 * (x-0.5)**2)
     N_x = 50
-    N_t = 5500
+    N_t = 550
     BCleft = Neumann(0)
     BCright = Dirichlet(0)
-    solver = ConvectionSolver(a, d, T, g, N_x, N_t, BCleft, BCright, timesolver=ExplicitEuler)
+    solver = ConvectionSolver(a, d, T, g, N_x, N_t, BCleft, BCright, timesolver=TrapezoidalRule)
     solver.integrate()
     TT, XX, uu = solOnMesh(solver)
 
@@ -74,3 +73,12 @@ if __name__ == "__main__":
     ax.plot_surface(TT, XX , uu, cmap='jet')
     ax.view_init(90, 180, 0)
     plt.show()
+
+    # # Calculate the exact solution on the mesh and plot the difference
+    # solver.us = solver.solver.ivp.exact_grid(solver.grid)
+    # TT, XX, uu1 = solOnMesh(solver)
+    # fig = plt.figure()
+    # ax = fig.add_subplot(projection='3d')
+    # ax.plot_surface(TT, XX , uu1-uu, cmap='jet')
+    # ax.view_init(90, 180, 0)
+    # plt.show()
