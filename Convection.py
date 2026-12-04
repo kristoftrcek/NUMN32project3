@@ -1,0 +1,76 @@
+import numpy as np
+import scipy as sp
+import scipy.linalg
+from matplotlib import pyplot as plt
+
+from BVP import *
+from Diffusion import *
+from IVP import *
+
+
+class TimePartConv(IVP):
+    def __init__(self, t0, T, y0, Tdelx, Sdelx, a, d, BCcorr):
+        super().__init__(t0, T, y0)
+        self.Tdelx = Tdelx
+        self.Sdelx = Sdelx
+        self.a = a
+        self.d = d
+        self.BCcorr = BCcorr
+
+        self.mat = Tdelx * d + Sdelx * a
+
+    def f(self, t, y):
+        return self.mat @ y + self.BCcorr
+
+    def exact(self, t):
+        v = scipy.linalg.solve(self.mat, self.BCcorr)
+        return scipy.linalg.expm( (t - self.t0) * self.mat) @ self.y0 - v
+
+    def exact_grid(self, ts):
+        exactsol = np.zeros( (len(self.y0), len(ts)) )
+        for i, t in enumerate(ts):
+            exactsol[:,i] = self.exact(t)
+        return exactsol
+
+
+class ConvectionSolver:
+    def __init__(self, a, d, T, g, N_x, N_t, BCleft, BCright, timesolver):
+        """
+        Assume we are solving 1d convection on (0,1) from t=0
+        """
+        self.N_x = N_x
+        self.N_t = N_t
+        self.dx, self.x_grid, Tdelx, BCcorr1 = FDMd2dx2(1, BCleft, BCright, N_x)
+        _, _, Sdelx, BCcorr2 = FDMddx(1, BCleft, BCright, N_x)
+        self.BCleft = BCleft
+        self.BCright = BCright
+
+        y0 = g(self.x_grid)
+        IC = TimePartConv(0, T, y0, Tdelx, Sdelx, a, d, BCcorr1 + BCcorr2)
+        self.solver = timesolver(IC, N_t)
+
+    def integrate(self):
+        self.solver.integrate()
+        self.grid = self.solver.grid
+        self.us = self.solver.us
+        return self.grid, self.us
+
+
+if __name__ == "__main__":
+    a = 0.3
+    d = 0.05
+    T = 1
+    g = lambda x: np.exp(-100 * (x-0.5)**2)
+    N_x = 50
+    N_t = 5500
+    BCleft = Neumann(0)
+    BCright = Dirichlet(0)
+    solver = ConvectionSolver(a, d, T, g, N_x, N_t, BCleft, BCright, timesolver=ExplicitEuler)
+    solver.integrate()
+    TT, XX, uu = solOnMesh(solver)
+
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+    ax.plot_surface(TT, XX , uu, cmap='jet')
+    ax.view_init(90, 180, 0)
+    plt.show()

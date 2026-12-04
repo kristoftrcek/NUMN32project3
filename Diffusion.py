@@ -18,7 +18,7 @@ class TimePartDiff(IVP):
 
 
 class DiffusionSolver:
-    def __init__(self, T, g, N_x, N_t, BCleft, BCright, solver):
+    def __init__(self, T, g, N_x, N_t, BCleft, BCright, timesolver):
         """
         Assume we are solving 1d diffusion on (0,1) from t=0
         """
@@ -30,7 +30,7 @@ class DiffusionSolver:
 
         y0 = g(self.x_grid)
         IC = TimePartDiff(0, T, y0, A, BCcorr)
-        self.solver = solver(IC, N_t)
+        self.solver = timesolver(IC, N_t)
 
     def integrate(self):
         self.solver.integrate()
@@ -68,12 +68,13 @@ def FDMddx(L, BCleft, BCright, N=100):
 
     return dx, grid, A, BCcorr
 
+
 def solOnMesh(solver):
     """
     solver.integrate() must be called before this function, otherwise solver.grid and solver.us will not exist
     """
     tt = solver.grid
-    xx = np.linspace(0, 1, solver.N_x+2)
+    xx = np.concatenate(([0], solver.x_grid, [1]))
     TT, XX = np.meshgrid(tt, xx)
     uu = np.zeros_like(TT)
     for i, u in enumerate(solver.us.T):
@@ -84,7 +85,6 @@ def solOnMesh(solver):
 if __name__ == "__main__":
     def g(x):
         return np.sin(np.pi*x)
-
 
     diffProblem = DiffusionSolver(1, g, 50, 5180, Dirichlet(0), Dirichlet(0), ExplicitEuler)
     diffProblem.integrate()
@@ -98,14 +98,14 @@ if __name__ == "__main__":
     def g(x):
         return np.sin(4.5*np.pi*x) + x
     
-    # diffProblem = DiffusionSolver(0.04, g, 100, 100, Dirichlet(0), Neumann(1), TrapezoidalRule)
-    # diffProblem.integrate()
-    # TT, XX, uu = solOnMesh(diffProblem)
-    # fig = plt.figure()
-    # ax = fig.add_subplot(projection='3d')
-    # ax.plot_surface(TT, XX , uu, cmap='jet')
-    # ax.view_init(90, 180, 0)
-    # plt.show()
+    diffProblem = DiffusionSolver(0.04, g, 100, 100, Dirichlet(0), Neumann(1), TrapezoidalRule)
+    diffProblem.integrate()
+    TT, XX, uu = solOnMesh(diffProblem)
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+    ax.plot_surface(TT, XX , uu, cmap='jet')
+    ax.view_init(90, 180, 0)
+    plt.show()
 
 
 
