@@ -32,10 +32,10 @@ class TimePartConv(IVP):
         return exactsol
 
 
-class ConvectionSolver:
+class ConvDiffSolver:
     def __init__(self, a, d, T, g, N_x, N_t, BCleft, BCright, timesolver):
         """
-        Assume we are solving 1d convection on (0,1) from t=0
+        Assume we are solving 1d convection-diffusion on (0,1) from t=0
         """
         self.N_x = N_x
         self.N_t = N_t
@@ -64,7 +64,7 @@ if __name__ == "__main__":
     N_t = 550
     BCleft = Neumann(0)
     BCright = Dirichlet(0)
-    solver = ConvectionSolver(a, d, T, g, N_x, N_t, BCleft, BCright, timesolver=TrapezoidalRule)
+    solver = ConvDiffSolver(a, d, T, g, N_x, N_t, BCleft, BCright, timesolver=TrapezoidalRule)
     solver.integrate()
     TT, XX, uu = solOnMesh(solver)
 
