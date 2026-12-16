@@ -83,27 +83,57 @@ def solOnMesh(solver):
 
 
 if __name__ == "__main__":
-    def g(x):
-        return np.sin(np.pi*x)
 
-    diffProblem = DiffusionSolver(1, g, 50, 5180, Dirichlet(0), Dirichlet(0), ExplicitEuler)
+    # Plot of the cfl condition for the explicit Euler method for diffusion with Dirichlet boundary conditions
+    def g(x):
+        return np.where(x == 0, 1, np.sin(np.pi * 5 * x) / (np.pi * 5 * x)) + x**2/2
+
+    T = 0.6
+    N_x = 50
+    N_t = int(5190 * T)
+    del_x = 1/(N_x+1)
+    del_t = T/N_t
+    cfl = del_t/del_x**2
+    
+    diffProblem = DiffusionSolver(T, g, N_x, N_t, Dirichlet(g(0)), Dirichlet(g(1)), ExplicitEuler)
     diffProblem.integrate()
     TT, XX, uu = solOnMesh(diffProblem)
-    fig = plt.figure()
-    ax = fig.add_subplot(projection='3d')
-    ax.plot_surface(TT, XX , uu, cmap='jet')
-    ax.view_init(90, 180, 0)
+
+    fig = plt.figure(figsize=(12, 6))
+    ax1 = fig.add_subplot(1, 2, 1, projection='3d')
+    ax1.set_title(f"Explicit Euler, C={cfl:.3f}")
+    ax1.plot_surface(TT, XX, uu, cmap='jet')
+    ax1.view_init(90, 180, 0)
+
+    N_t = int(5200 * T)
+    del_x = 1/(N_x+1)
+    del_t = T/N_t
+    cfl = del_t/del_x**2
+    
+    diffProblem = DiffusionSolver(T, g, N_x, N_t, Dirichlet(g(0)), Dirichlet(g(1)), ExplicitEuler)
+    diffProblem.integrate()
+    TT, XX, uu = solOnMesh(diffProblem)
+
+    ax2 = fig.add_subplot(1, 2, 2, projection='3d')
+    ax2.set_title(f"Explicit Euler, C={cfl:.3f}")
+    ax2.plot_surface(TT, XX, uu, cmap='jet')
+    ax2.view_init(90, 180, 0)
+
     plt.show()
 
-    def g(x):
-        return np.sin(4.5*np.pi*x) + x
+    T = 0.5
+    N_t = int(50 * T)
+    del_x = 1/(N_x+1)
+    del_t = T/N_t
+    cfl = del_t/del_x**2
     
-    diffProblem = DiffusionSolver(0.04, g, 100, 100, Dirichlet(0), Neumann(1), TrapezoidalRule)
+    diffProblem = DiffusionSolver(T, g, 100, 100, Dirichlet(g(0)), Dirichlet(g(1)), TrapezoidalRule)
     diffProblem.integrate()
     TT, XX, uu = solOnMesh(diffProblem)
     fig = plt.figure()
     ax = fig.add_subplot(projection='3d')
     ax.plot_surface(TT, XX , uu, cmap='jet')
+    ax.set_title(f"Explicit Euler, C={cfl:.3f}")
     ax.view_init(90, 180, 0)
     plt.show()
 
