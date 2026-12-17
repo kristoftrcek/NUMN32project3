@@ -133,7 +133,7 @@ if __name__ == "__main__":
     fig = plt.figure()
     ax = fig.add_subplot(projection='3d')
     ax.plot_surface(TT, XX , uu, cmap='jet')
-    ax.set_title(f"Explicit Euler, C={cfl:.3f}")
+    ax.set_title(f"Crank-Nicolson, C={cfl:.3f}")
     ax.view_init(90, 180, 0)
     plt.show()
 
