@@ -16,14 +16,14 @@ class TimePartConv(IVP):
         self.a = a
         self.d = d
         self.BCcorr = BCcorr # bndCond from diffusion and convection
-        self.mat = Tdelx * d + Sdelx * a # convection-diffusion matrix
+        self.mat = Tdelx * d - Sdelx * a # convection-diffusion matrix
 
     def f(self, t, y):
         return self.mat @ y + self.BCcorr
 
     def exact(self, t):
         v = scipy.sparse.linalg.spsolve(self.mat, self.BCcorr)
-        return scipy.sparse.linalg.expm( (t - self.t0) * self.mat) @ self.y0 - v
+        return scipy.sparse.linalg.expm((t - self.t0) * self.mat) @ (self.y0 + v) - v
 
     def exact_grid(self, ts):
         exactsol = np.zeros( (len(self.y0), len(ts)) )
@@ -45,7 +45,7 @@ class ConvDiffSolver:
         self.BCright = BCright
 
         y0 = g(self.x_grid)
-        IC = TimePartConv(0, T, y0, Tdelx, Sdelx, a, d, BCcorr1 + BCcorr2)
+        IC = TimePartConv(0, T, y0, Tdelx, Sdelx, a, d, d*BCcorr1 - a*BCcorr2)
         self.solver = timesolver(IC, N_t)
 
     def integrate(self):
@@ -56,20 +56,23 @@ class ConvDiffSolver:
 
 
 if __name__ == "__main__":
-    a = 0.3
-    d = 0.00
+
+    a = 1
+    d = 0.3
     T = 0.1
     g = lambda x: np.exp(-100 * (x-0.5)**2)
-    N_x = 50
-    N_t = 550
-    BCleft = Neumann(0)
-    BCright = Dirichlet(0)
+    # g = lambda x: np.exp(x-1)
+    N_x = 500
+    N_t = int(300 * T)
+    BCleft = Dirichlet(g(0))
+    BCright = Neumann(0)
     solver = ConvDiffSolver(a, d, T, g, N_x, N_t, BCleft, BCright, timesolver=TrapezoidalRule)
     solver.integrate()
     TT, XX, uu = solOnMesh(solver)
 
     fig = plt.figure()
     ax = fig.add_subplot(projection='3d')
+    ax.set_title(f"Convection-Diffusion: a={a}, d={d}, Pe={np.abs(a/d):.2f}")
     ax.plot_surface(TT, XX , uu, cmap='jet')
     ax.view_init(90, 180, 0)
     plt.show()
@@ -79,6 +82,7 @@ if __name__ == "__main__":
     # TT, XX, uu1 = solOnMesh(solver)
     # fig = plt.figure()
     # ax = fig.add_subplot(projection='3d')
+    # ax.set_title("Error of the solution")
     # ax.plot_surface(TT, XX , uu1-uu, cmap='jet')
     # ax.view_init(90, 180, 0)
     # plt.show()

@@ -42,9 +42,9 @@ class DiffusionSolver:
 def FDMddx(L, BCleft, BCright, N=100):
     dx = L/(N+1)
     grid = np.linspace(0,L,N+2)[1:-1]
-    sub = [1] * (N-1)
+    sub = [-1] * (N-1)
     main = [0] * N
-    sup = [-1] * (N-1)
+    sup = [1] * (N-1)
     BCcorr = np.zeros(N)
     BCcorr[0] = -BCleft.value / (2*dx)
     BCcorr[-1] = BCright.value / (2*dx)
