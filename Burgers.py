@@ -67,25 +67,43 @@ def plot_surface(solver):
     ax.set_title(f"Viscous Burgers', $d={d}$, $N={Nx}$, $M={Nt}$")
     ax.view_init(90, 180, 0)
 
-def plot_heatmap(solver):
+
+def plot_snapshots(solver, times, title, ax=None):
+    """Plot u(t, x) against x for each t in times. Draws into ax if given, else a new figure."""
+    if ax is None:
+        _, ax = plt.subplots()
     xx, uu = periodic_solution(solver)
-    fig, ax = plt.subplots()
-    pc = ax.pcolormesh(xx, solver.t_grid, uu.T, shading='auto', cmap='viridis')
-    fig.colorbar(pc, ax=ax, label='$u$')
-    ax.set_xlabel('$x$'); ax.set_ylabel('$t$')
-    ax.set_title(f"Viscous Burgers', $d={d}$, $N={Nx}$, $M={Nt}$")
+    for t in times:
+        i = int(round(t / solver.dt))          # index of the time step closest to t
+        ax.plot(xx, uu[:, i], label=f"$t={solver.t_grid[i]:.2f}$")
+    ax.set_xlabel('$x$'); ax.set_ylabel('$u$')
+    ax.set_title(title)
+    ax.legend()
+
 
 if __name__ == "__main__":
     d = 0.01
     T = 1
-    g = lambda x: 1 + 0.5 * np.exp(-50 * (x - 0.3)**2)
+    g = lambda x: 1.5 * np.exp(-40 * (x - 0.4)**2)
     Nx = 250
     Nt = 1000
+    times = [0, 0.15, 0.3, 0.45, 0.6]
 
     solver = ViscousBurgersSolver(d, T, g, Nx, Nt)
     solver.integrate()
+    solver0 = ViscousBurgersSolver(0, T, g, Nx, Nt)
+    solver0.integrate()
 
 
+    plot_snapshots(solver, times, f"Viscous Burgers', $d={d}$, $N={Nx}$, $M={Nt}$")
     plot_surface(solver)
-    plot_heatmap(solver)
+
+
+    fig, axs = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
+    plot_snapshots(solver, times, f"$d={d}$", axs[0])
+    plot_snapshots(solver0, times, "$d=0$", axs[1])
+    fig.suptitle(f"Viscous Burgers' with and without diffusion, $N={Nx}$, $M={Nt}$")
+    fig.tight_layout()
+
+
     plt.show()
