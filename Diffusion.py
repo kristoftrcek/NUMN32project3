@@ -88,7 +88,7 @@ if __name__ == "__main__":
     def g(x):
         return np.where(x == 0, 1, np.sin(np.pi * 5 * x) / (np.pi * 5 * x)) + x**2/2
 
-    T = 0.6
+    T = 0.65
     N_x = 50
     N_t = int(5190 * T)
     del_x = 1/(N_x+1)
@@ -102,6 +102,7 @@ if __name__ == "__main__":
     fig = plt.figure(figsize=(12, 6))
     ax1 = fig.add_subplot(1, 2, 1, projection='3d')
     ax1.set_title(f"Explicit Euler, C={cfl:.3f}")
+    ax1.set_xlabel('$t$'); ax1.set_ylabel('$x$'); ax1.set_zlabel('$u$')
     ax1.plot_surface(TT, XX, uu, cmap='jet')
     ax1.view_init(90, 180, 0)
 
@@ -116,6 +117,7 @@ if __name__ == "__main__":
 
     ax2 = fig.add_subplot(1, 2, 2, projection='3d')
     ax2.set_title(f"Explicit Euler, C={cfl:.3f}")
+    ax2.set_xlabel('$t$'); ax2.set_ylabel('$x$'); ax2.set_zlabel('$u$')
     ax2.plot_surface(TT, XX, uu, cmap='jet')
     ax2.view_init(90, 180, 0)
 
@@ -134,6 +136,7 @@ if __name__ == "__main__":
     ax = fig.add_subplot(projection='3d')
     ax.plot_surface(TT, XX , uu, cmap='jet')
     ax.set_title(f"Crank-Nicolson, C={cfl:.3f}")
+    ax.set_xlabel('$t$'); ax.set_ylabel('$x$'); ax.set_zlabel('$u$')
     ax.view_init(90, 180, 0)
     plt.show()
 

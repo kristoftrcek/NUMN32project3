@@ -37,18 +37,81 @@ class LaxWendroff(Solver):
 
 
 if __name__ == "__main__":
-    a = -1
-    T = 2
-    g = lambda x: np.exp(-100 * (x-0.5)**2) + np.sin(2 * np.pi * x)
-    Nx = 150
-    Nt = 1000
-    solver = LaxWendroff(a, T, g, Nx, Nt)
+    a = 1
+    T = 5
+    g = lambda x: np.exp(-100 * (x-0.5)**2)# + np.sin(2 * np.pi * x)
+    N_x = 150
+    N_t = 800
+    del_x = 1/(N_x)
+    del_t = T/N_t
+    cfl = del_t/del_x
+    
+    solver = LaxWendroff(a, T, g, N_x, N_t)
     _, uu = solver.integrate()
     uu = np.concatenate((uu, uu[0,:].reshape(1, -1)), axis=0)  # wrap around for periodic BCs
     TT, XX = np.meshgrid(solver.t_grid, np.concatenate((solver.x_grid, [1])))
 
     fig = plt.figure()
-    ax = fig.add_subplot(projection='3d')
-    ax.plot_surface(TT, XX, uu, cmap='jet')
-    ax.view_init(90, 180, 0)
+    ax1 = fig.add_subplot(1,2,1, projection='3d')
+    ax1.plot_surface(TT, XX, uu, cmap='jet')
+    ax1.set_title(f"Lax-Wendroff, C={cfl:.3f}")
+    ax1.set_xlabel('$t$'); ax1.set_ylabel('$x$'); ax1.set_zlabel('$u$')
+    ax1.view_init(90, 180, 0)
+
+    N_t = 741
+    del_t = T/N_t
+    cfl = del_t/del_x
+    solver = LaxWendroff(a, T, g, N_x, N_t)
+    _, uu = solver.integrate()
+    uu = np.concatenate((uu, uu[0,:].reshape(1, -1)), axis=0)  # wrap around for periodic BCs
+    TT, XX = np.meshgrid(solver.t_grid, np.concatenate((solver.x_grid, [1])))
+
+    ax2 = fig.add_subplot(1,2,2, projection='3d')
+    ax2.plot_surface(TT, XX, uu, cmap='jet')
+    ax2.set_title(f"Lax-Wendroff, C={cfl:.3f}")
+    ax2.set_xlabel('$t$'); ax2.set_ylabel('$x$'); ax2.set_zlabel('$u$')
+    ax2.view_init(90, 180, 0)
+
     plt.show()
+
+
+    # conservation of the RMS norm over time
+    N_x = 100
+    N_t = 500
+    del_x = 1/(N_x)
+    del_t = T/N_t
+    cfl1 = del_t/del_x
+    
+    solver = LaxWendroff(a, T, g, N_x, N_t)
+    _, uu = solver.integrate()
+    rms_norms1 = np.linalg.norm(uu, axis=0) / np.sqrt(np.shape(uu)[0])  # compute RMS norm at each time step
+
+    N_x = 90
+    N_t = 500
+    del_x = 1/(N_x)
+    del_t = T/N_t
+    cfl2 = del_t/del_x
+    
+    solver = LaxWendroff(a, T, g, N_x, N_t)
+    _, uu = solver.integrate()
+    rms_norms2 = np.linalg.norm(uu, axis=0) / np.sqrt(np.shape(uu)[0])  # compute RMS norm at each time step
+
+    N_x = 101
+    N_t = 500
+    del_x = 1/(N_x)
+    del_t = T/N_t
+    cfl3 = del_t/del_x
+    
+    solver = LaxWendroff(a, T, g, N_x, N_t)
+    _, uu = solver.integrate()
+    rms_norms3 = np.linalg.norm(uu, axis=0) / np.sqrt(np.shape(uu)[0])  # compute RMS norm at each time step
+
+    plt.plot(solver.t_grid, rms_norms1, label=f'$a \Delta t /\Delta x={cfl1:.3f}$')
+    plt.plot(solver.t_grid, rms_norms2, label=f'$a \Delta t /\Delta x={cfl2:.3f}$')
+    plt.plot(solver.t_grid, rms_norms3, label=f'$a \Delta t /\Delta x={cfl3:.3f}$')
+    plt.title(f"RMS norm over time, $a={a}$")
+    plt.xlabel('$t$'); plt.ylabel('RMS norm')
+    plt.grid()
+    plt.legend()
+    plt.show()
+
